@@ -1,0 +1,6 @@
+# Made in Blockbench 5.0.0
+newmtl m_40a9e17c-0514-91e1-4f6f-e5d0afb8b2c7
+map_Kd ship.png
+map_Pr ship_rough.png
+map_Pm ship_metal.png
+newmtl none
