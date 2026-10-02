@@ -1,14 +1,16 @@
 package overlord;
 
+import cinnamon.math.Maths;
+import cinnamon.math.Rotation;
+import cinnamon.math.collision.shape.Sphere;
 import cinnamon.model.ModelManager;
 import cinnamon.render.Camera;
 import cinnamon.render.MatrixStack;
 import cinnamon.render.model.ModelRenderer;
 import cinnamon.sound.SoundCategory;
-import cinnamon.utils.Maths;
 import cinnamon.utils.Resource;
-import cinnamon.utils.Rotation;
 import cinnamon.world.entity.living.LocalPlayer;
+import cinnamon.world.world.WorldClient;
 import org.joml.Math;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -27,9 +29,9 @@ public class Ship extends LocalPlayer {
     protected int credits = 0;
 
     public Ship(float scale) {
-        super();
+        super("player");
         this.scale = scale;
-        ship = ModelManager.load(new Resource("overlord", "ship/ship.obj"));
+        ship = ModelManager.getRenderer(new Resource("overlord", "ship/ship.obj"));
         updateMovementFlags(false, false, true);
     }
 
@@ -55,7 +57,7 @@ public class Ship extends LocalPlayer {
     }
 
     @Override
-    protected void applyModelPose(MatrixStack matrices, float delta) {
+    protected void applyModelPose(Camera camera, MatrixStack matrices, float delta) {
         matrices.rotate(getRotation(delta));
         matrices.scale(scale);
     }
@@ -71,11 +73,11 @@ public class Ship extends LocalPlayer {
     }
 
     @Override
-    public void rotate(float pitch, float yaw) {
+    public void rotate(float pitch, float yaw, float roll) {
         pitch = Maths.clamp(pitch, -maxTurn, maxTurn);
         yaw = Maths.clamp(yaw, -maxTurn, maxTurn);
 
-        super.rotate(pitch, yaw);
+        super.rotate(pitch, yaw, roll);
         rotation.mul(Rotation.X.rotationDeg(-pitch));
         rotation.mul(Rotation.Y.rotationDeg(-yaw));
     }
@@ -101,8 +103,8 @@ public class Ship extends LocalPlayer {
     }
 
     @Override
-    protected void updateAABB() {
-        aabb.set(getPos()).inflate(scale * 1.5f);
+    public void calculateBounds() {
+        aabb.set(getTransform().getPos()).inflate(scale * 1.5f);
     }
 
     @Override
@@ -113,9 +115,9 @@ public class Ship extends LocalPlayer {
         Laser l = new Laser(getUUID());
 
         Vector3f look = new Vector3f(0, 0, -1).rotate(rotation);
-        l.rotateTo(Maths.dirToRot(look));
+        l.rotateTo(Maths.dirToQuat(look));
 
-        Vector3f pos = new Vector3f(getPos());
+        Vector3f pos = new Vector3f(getTransform().getPos());
         l.setPos(pos.add(look.mul(scale * 2)));
 
         getWorld().addEntity(l);
@@ -123,18 +125,18 @@ public class Ship extends LocalPlayer {
 
         ammo -= 2;
 
-        getWorld().playSound(new Resource("overlord", "laser.ogg"), SoundCategory.ENTITY, getPos()).pitch(Maths.range(0.5f, 1.5f));
+        ((WorldClient) getWorld()).playSound(new Resource("overlord", "laser.ogg"), SoundCategory.ENTITY, getTransform().getPos()).pitch(Maths.range(0.5f, 1.5f));
 
         return true;
     }
 
     @Override
     protected void spawnDeathParticles() {
-        getWorld().explode(getPos(), scale, 20, this, true);
+        getWorld().explode(new Sphere(getTransform().getPos(), scale), 20, this, true);
         ExplosionParticle particle = new ExplosionParticle(scale * 4f);
-        particle.setPos(getPos());
-        getWorld().addParticle(particle);
-        getWorld().playSound(new Resource("overlord", "explosion.ogg"), SoundCategory.ENTITY, getPos());
+        particle.setPos(getTransform().getPos());
+        ((WorldClient) getWorld()).addParticle(particle);
+        ((WorldClient) getWorld()).playSound(new Resource("overlord", "explosion.ogg"), SoundCategory.ENTITY, getTransform().getPos());
     }
 
     @Override
@@ -164,6 +166,6 @@ public class Ship extends LocalPlayer {
 
     public void giveCredits(int amount) {
         credits += amount;
-        getWorld().playSound(new Resource("overlord", "money.ogg"), SoundCategory.ENTITY, pos).maxDistance(128f);
+        ((WorldClient) getWorld()).playSound(new Resource("overlord", "money.ogg"), SoundCategory.ENTITY, getTransform().getPos()).maxDistance(128f);
     }
 }

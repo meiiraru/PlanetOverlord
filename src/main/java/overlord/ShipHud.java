@@ -12,7 +12,7 @@ import cinnamon.text.Text;
 import cinnamon.utils.Alignment;
 import cinnamon.utils.Colors;
 import cinnamon.utils.UIHelper;
-import cinnamon.world.Hud;
+import cinnamon.world.gui.Hud;
 import org.joml.Math;
 
 import static org.lwjgl.opengl.GL11.glDepthMask;
@@ -31,17 +31,17 @@ public class ShipHud extends Hud {
 
         ammo = new ProgressBar(0, 0, 100, 8, 1f);
         ammo.setColor(Colors.BLUE);
-        ammo.setStyle(HUD_STYLE);
+        ammo.setSkin(SKIN);
 
         fuel = new ProgressBar(0, 0, 100, 8, 1f);
         fuel.setColor(Colors.ORANGE);
-        fuel.setStyle(HUD_STYLE);
+        fuel.setSkin(SKIN);
     }
 
     @Override
     public void render(MatrixStack matrices, float delta) {
         Client c = Client.getInstance();
-        Ship s = (Ship) c.world.player;
+        Ship s = (Ship) c.world.playerEntity;
         Window w = Client.getInstance().window;
 
         float width = health.getWidth() + 10;
@@ -57,14 +57,14 @@ public class ShipHud extends Hud {
         renderProgressBar(matrices, x, y, fuel, "\u2318", s.getFuelProgress(), Colors.ORANGE.argb);
         x += width + 10f;
 
-        Text.empty().withStyle(Style.EMPTY.outlined(true).guiStyle(HUD_STYLE))
+        Text.empty().withStyle(Style.EMPTY.outlined(true).guiSkin(SKIN))
                 .append("\u20A2").withStyle(Style.EMPTY.color(Colors.GREEN.argb))
                 .append(" ")
                 .append(s.getCredits())
                 .render(VertexConsumer.MAIN, matrices, x, y, Alignment.TOP_LEFT);
 
         Text.of(reason)
-                .withStyle(Style.EMPTY.outlined(true).guiStyle(HUD_STYLE))
+                .withStyle(Style.EMPTY.outlined(true).guiSkin(SKIN))
                 .render(VertexConsumer.MAIN, matrices,
                         c.window.getGUIWidth() / 2f,
                         c.window.getGUIHeight() / 2f - 30f,
@@ -100,7 +100,7 @@ public class ShipHud extends Hud {
         matrices.pushMatrix();
         matrices.translate(x, y, 0);
 
-        Text.empty().withStyle(Style.EMPTY.outlined(true).guiStyle(HUD_STYLE))
+        Text.empty().withStyle(Style.EMPTY.outlined(true).guiSkin(SKIN))
                 .append(label).withStyle(Style.EMPTY.color(color))
                 .append(" ")
                 .append((int) (progress * 100) + "%")

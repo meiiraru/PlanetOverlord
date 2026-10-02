@@ -43,14 +43,14 @@ public class RetryScreen extends Screen {
     }
 
     @Override
-    protected void renderBackground(MatrixStack matrices, float delta) {
-        //super.renderBackground(matrices, delta);
+    protected void renderBackground(MatrixStack matrices, float delta, int color1, int color2, float size) {
+        //super.renderBackground(matrices, delta, color1, color2, size);
     }
 
     @Override
     public void close() {
         super.close();
         if (pause && client.world != null)
-            client.world.pause(false);
+            client.world.setPaused(false);
     }
 }

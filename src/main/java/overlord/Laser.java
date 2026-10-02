@@ -1,8 +1,10 @@
 package overlord;
 
+import cinnamon.math.Maths;
+import cinnamon.math.collision.Hit;
 import cinnamon.registry.EntityRegistry;
-import cinnamon.utils.Maths;
 import cinnamon.utils.Resource;
+import cinnamon.world.entity.PhysEntity;
 import cinnamon.world.entity.projectile.Projectile;
 import org.joml.Vector3f;
 
@@ -16,13 +18,15 @@ public class Laser extends Projectile {
 
     @Override
     public void tick() {
+        this.impulse(0f, 0f, -1f);
+
         super.tick();
 
         Vector3f vec = new Vector3f(motion);
         if (vec.lengthSquared() > 0f)
             vec.normalize();
 
-        this.rotateTo(Maths.dirToRot(vec));
+        this.rotateTo(Maths.dirToQuat(vec));
     }
 
     @Override
@@ -35,4 +39,16 @@ public class Laser extends Projectile {
 
     @Override
     protected void applyForces() {}
+
+    @Override
+    protected void collideEntity(PhysEntity entity, Hit result, Vector3f toMove) {
+        if (entity instanceof Planet p) {
+            Hit hit = this.getAABB().sweep(p.getSphereBounds(), toMove);
+            if ((hit != null && hit.tNear() > 0f && hit.tNear() < 1f) || this.getAABB().intersects(p.getSphereBounds())) {
+                this.setPos(hit != null ? hit.position() : this.getTransform().getPos().add(toMove));
+                this.remove();
+                p.damage(15);
+            }
+        }
+    }
 }

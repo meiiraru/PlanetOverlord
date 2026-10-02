@@ -3,6 +3,7 @@ package overlord;
 import cinnamon.Cinnamon;
 import cinnamon.Client;
 import cinnamon.gui.Screen;
+import cinnamon.render.shader.Shaders;
 
 public class Main {
 
@@ -14,6 +15,7 @@ public class Main {
     private static class Launch extends Screen {
         @Override
         public void init() {
+            Shaders.MAIN.getShader().use();
             Client.getInstance().queueTick(() -> new World().init());
         }
     }

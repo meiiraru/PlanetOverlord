@@ -9,29 +9,29 @@ import cinnamon.render.WorldRenderer;
 import cinnamon.render.shader.PostProcess;
 import cinnamon.sound.SoundCategory;
 import cinnamon.utils.Resource;
+import cinnamon.world.Abilities;
 import cinnamon.world.entity.Entity;
 import cinnamon.world.particle.Particle;
 import cinnamon.world.particle.StarParticle;
+import cinnamon.world.sky.CubemapSky;
 import cinnamon.world.world.WorldClient;
 import org.joml.Vector3f;
 
 public class World extends WorldClient {
 
     @Override
-    protected void tempLoad() {
+    protected void levelLoad() {
         Toast.clear(Toast.ToastType.WORLD);
 
         genPlanets();
 
         playSound(new Resource("overlord", "loop.ogg"), SoundCategory.AMBIENT, new Vector3f(0, 0, 0)).maxDistance(20000).loop(true);
 
-        sky.setSkyBox(SkyBoxRegistry.SPACE.resource);
+        this.sky = new CubemapSky();
+        ((CubemapSky) sky).setSkyBox(SkyBoxRegistry.SPACE.resource);
 
         WorldRenderer.renderDistance = 10000;
         WorldRenderer.entityRenderDistance = 10000;
-        sky.fogStart = 9900f;
-        sky.fogEnd = 10000f;
-        sky.fogColor = 0xFF294243;
 
         bottomOfTheWorld = -2000000;
         //Camera.FAR_PLANE = 100000;
@@ -51,7 +51,7 @@ public class World extends WorldClient {
                 p.setPos((float) ((Math.random() - 0.5f) * 1000f),
                          (float) ((Math.random() - 0.5f) * 1000f),
                          (float) ((Math.random() - 0.5f) * 1000f));
-            } while (p.getPos().distance(player.getPos()) < 200f);
+            } while (p.getTransform().getPos().distance(playerEntity.getTransform().getPos()) < 200f);
 
             addEntity(p);
         }
@@ -75,32 +75,45 @@ public class World extends WorldClient {
 
     @Override
     public void render(MatrixStack matrices, float delta) {
+        WorldRenderer.renderClouds = false;
         super.render(matrices, delta);
-        if (player.isSprinting() && ((Ship) player).getFuelProgress() > 0f)
+        if (((Ship) playerEntity).isSprinting() && ((Ship) playerEntity).getFuelProgress() > 0f)
             PostProcess.apply(PostProcess.SPEED_LINES);
     }
 
     @Override
-    protected void updateSky(float worldTime) {
-        super.updateSky(6000);
+    protected void updateSky(Camera camera, float delta) {
+        this.setTime(6000);
+        super.updateSky(camera, delta);
     }
 
     @Override
-    protected void updateCamera(Entity camEntity, int cameraMode, float delta) {
+    protected void applySkyLights(float dayMinutes) {
+        super.applySkyLights(dayMinutes);
+        sky.fogStart = 10000f;
+        sky.fogEnd = 10000f;
+        sky.fogColor = 0xFF294243;
+    }
+
+    @Override
+    protected void updateCamera(Camera sourceCamera, Entity camEntity, int cameraMode, float delta) {
+        super.updateCamera(sourceCamera, camEntity, 1, delta);
         this.cameraMode = 1;
-        client.camera.setEntity(camEntity);
         Vector3f pos = camEntity.getPos(delta);
-        client.camera.setPos(pos.x, pos.y, pos.z);
-        client.camera.setRot(((Ship) camEntity).getRotation(delta));
-        client.camera.move(0, 0.5f, 1f);
-        client.camera.updateFrustum();
+        WorldRenderer.camera.setPos(pos.x, pos.y, pos.z);
+        WorldRenderer.camera.setRot(((Ship) camEntity).getRotation(delta));
+        WorldRenderer.camera.move(0, 0.5f, 1f, true);
+        WorldRenderer.camera.updateFrustum();
     }
 
     @Override
     public void respawn(boolean init) {
-        player = new Ship(0.1f);
-        player.getAbilities().canFly(true).canBuild(false).noclip(false);
-        this.addEntity(player);
+        playerEntity = new Ship(0.1f);
+        ((Ship) playerEntity).getAbilities()
+                .set(Abilities.Ability.CAN_FLY, true)
+                .set(Abilities.Ability.CAN_BUILD, false)
+                .set(Abilities.Ability.NOCLIP, false);
+        this.addEntity(playerEntity);
     }
 
     public void fade(String reason) {

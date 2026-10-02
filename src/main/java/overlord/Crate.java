@@ -5,7 +5,7 @@ import cinnamon.registry.MaterialRegistry;
 import cinnamon.render.Camera;
 import cinnamon.render.MatrixStack;
 import cinnamon.utils.Resource;
-import cinnamon.world.entity.Entity;
+import cinnamon.world.entity.PhysEntity;
 import cinnamon.world.entity.collectable.Collectable;
 
 import java.util.UUID;
@@ -20,7 +20,7 @@ public class Crate extends Collectable {
     }
 
     @Override
-    protected boolean onPickUp(Entity entity) {
+    protected boolean onPickUp(PhysEntity entity) {
         if (!(entity instanceof Ship ship))
             return false;
 
